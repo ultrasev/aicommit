@@ -32,6 +32,7 @@ class SiliconFlowModel(LLMModel):
     """
     SiliconFlow API implementation
     """
+
     def __init__(self):
         keypath = os.path.expanduser('~/.openai_api_key')
         self.api_key = getenv("SILICONFLOW_API_KEY", keypath)
@@ -86,6 +87,7 @@ class PerplexityModel(LLMModel):
     """
     Perplexity API implementation
     """
+
     def __init__(self):
         keypath = os.path.expanduser('~/.perplexity_api_key')
         self.api_key = getenv("PERPLEXITY_API_KEY", keypath)
@@ -133,6 +135,7 @@ class OpenRouterModel(LLMModel):
     """
     OpenRouter API implementation
     """
+
     def __init__(self):
         keypath = os.path.expanduser('~/.openai_api_key')
         self.api_key = getenv("OPENROUTER_API_KEY", keypath)
@@ -185,7 +188,7 @@ class ModelFactory:
         Get a list of available models in priority order
         """
         return [
-            SiliconFlowModel(),
             PerplexityModel(),
+            SiliconFlowModel(),
             OpenRouterModel()
         ]
