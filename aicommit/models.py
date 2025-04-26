@@ -91,7 +91,7 @@ class PerplexityModel(LLMModel):
     def __init__(self):
         keypath = os.path.expanduser('~/.perplexity_api_key')
         self.api_key = getenv("PERPLEXITY_API_KEY", keypath)
-        self.model_name = "sonar-pro"
+        self.model_name = "sonar"
 
     @property
     def name(self) -> str:
