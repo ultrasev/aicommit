@@ -28,14 +28,14 @@ test:     增加测试
 chore:    构建过程或辅助工具的变动
 
 输出限制：
-1. 以 `json` 格式返回结果，包含五条候选 commit 信息，每条包含`类型：信息`的格式，示例如下：
+1. 以 `json` 格式返回结果，包含五条候选 commit 信息，每条包含`类型(文件名): 信息`的格式，示例如下：
 ```json
 {{
-    "c1":"feat: add xxx",
-    "c2":"chore: xxx",
-    "c3":"fix: xxx",
-    "c4":"feat: xxx",
-    "c5":"feat: xxx"
+    "c1":"feat(docker-compose.yml): add xxx",
+    "c2":"chore(Dockerfile): xxx",
+    "c3":"fix(apps/main.py): xxx",
+    "c4":"feat(db/models.py): xxx",
+    "c5":"feat(src/api/v1/route.ts): xxx"
 }}
 ```
 2. 严格遵守上述要求，不允许在结果中添加其他信息。
@@ -62,7 +62,8 @@ class CommitGenerator:
 
         # Check if we have at least one valid model
         if not any(model.api_key for model in self.models):
-            raise ValueError("No API keys found for any model. Please set at least one API key.")
+            raise ValueError(
+                "No API keys found for any model. Please set at least one API key.")
 
     async def __call__(self) -> str:
         """
@@ -75,14 +76,17 @@ class CommitGenerator:
             if not model.api_key:
                 continue
 
-            logger.info("Trying to generate commit message with {}".format(model.name))
+            logger.info(
+                "Trying to generate commit message with {}".format(model.name))
             result = await model.generate(query, SYSTEM_PROMPT)
 
             if result:
-                logger.info("Successfully generated commit message with {}".format(model.name))
+                logger.info(
+                    "Successfully generated commit message with {}".format(model.name))
                 return result
 
-            logger.warning("Failed to generate with {}, trying next model".format(model.name))
+            logger.warning(
+                "Failed to generate with {}, trying next model".format(model.name))
 
         # If we got here, all models failed
         raise ValueError("All models failed to generate commit message")
