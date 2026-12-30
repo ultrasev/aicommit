@@ -1,0 +1,7 @@
+/aicommit
+.env
+.local/
+*.exe
+*.test
+*.out
+.DS_Store
