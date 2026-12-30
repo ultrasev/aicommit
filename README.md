@@ -1,86 +1,67 @@
 # aicommit
 
-AI 驱动的 Git 提交信息生成器（Go + Cobra）。
-
-<img src="https://github.com/ultrasev/aicommit/assets/51262739/601afec0-b0cb-4ab7-b36a-cb274247169c" width="789px">
+AI 驱动的 Git 提交信息生成器（Go + Cobra），**仅支持 OpenAI 兼容的 `/chat/completions` 接口**（OpenAI、DeepSeek、OpenRouter、SiliconFlow、Ollama 等均可接入）。
 
 读取当前仓库已暂存（staged）的变更，生成 5 条符合 Conventional Commits 规范的候选提交信息，支持交互选择、手动编辑或直接提交。
+
+<img src="https://github.com/ultrasev/aicommit/assets/51262739/601afec0-b0cb-4ab7-b36a-cb274247169c" width="789px">
 
 ## 安装
 
 ```bash
-go install github.com/ultrasev/aicommit@latest
-# 或本地构建
-make build && sudo make install
+# 安装到 ~/.local/bin（无需 sudo，确保它在 PATH 中）
+make install
+
+# 或指定安装目录
+make install PREFIX=/usr/local
 ```
 
-## 配置方式（推荐）
+## 配置
 
-配置统一放在 XDG 配置目录 `~/.config/aicommit/` 下（若设置了 `XDG_CONFIG_HOME` 则跟随它），与 `gh`、`lazygit` 等现代 CLI 一致：
+只需要三个配置项：`OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY`。
 
-```text
-~/.config/aicommit/
-├── config.toml   # 非敏感设置：provider、model、base_url（权限 0644）
-└── .env          # API 密钥：GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY（权限 0600）
-```
+配置统一存放在 **`~/.config/aicommit/.env`**（遵循 `XDG_CONFIG_HOME`），权限为 `0600`。
 
-### 1. 交互式初始化（推荐）
+### 交互式初始化（推荐）
 
 ```bash
 aicommit config init
 ```
 
-按提示选择 `gemini`（默认）/ `openai` / `anthropic`、模型、自定义 `base_url` 和 API Key，工具会自动写入上述两个文件并设置好密钥文件权限。
+按提示输入 Base URL、模型和 API Key 即可。
 
-### 2. 直接编辑文件
+### 手动创建 `.env`
 
-`~/.config/aicommit/config.toml`：
-
-```toml
-provider = "gemini"
-model = "gemini-2.5-flash"
-# base_url = "..."  # 可选，使用自建网关或代理时填写
-```
-
-`~/.config/aicommit/.env`（仓库根目录也提供了模板文件 [`env.example`](./env.example)，可复制后修改）：
-
-```dotenv
-GEMINI_API_KEY=your-key-here
-# 如果用 OpenAI 或 Anthropic，改为：
-# OPENAI_API_KEY=sk-...
-# ANTHROPIC_API_KEY=sk-ant-...
-```
-
-### 3. 环境变量 / 项目 `.env`（可选覆盖）
-
-如果直接在 shell 里 export 了标准环境变量（`GEMINI_API_KEY`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`），或者在当前项目目录放了 `.env`，同样会被读取。
-
-**配置优先级（高 → 低）：**
-
-1. 命令行参数：`--provider`、`--model`、`--base-url`
-2. 当前 shell 环境变量（以及 `AICOMMIT_PROVIDER` / `AICOMMIT_MODEL` / `AICOMMIT_BASE_URL`）
-3. 当前项目目录下的 `.env`
-4. `~/.config/aicommit/.env`
-5. `~/.config/aicommit/config.toml`
-6. 内置默认值（默认 provider 为 `gemini`，默认模型 `gemini-2.5-flash`）
-
-如果未写 `config.toml` 但 shell 中已有 `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`，会自动推断对应的 provider。
-
-### 支持的 Provider
-
-| `provider` | 接口协议 | 默认模型 | 读取的环境变量名 |
-| --- | --- | --- | --- |
-| `gemini`（默认） | Google Gemini 原生 API | `gemini-2.5-flash` | `GEMINI_API_KEY`（或 `GOOGLE_API_KEY`） |
-| `openai` | OpenAI 兼容 `/chat/completions` | `gpt-4o-mini` | `OPENAI_API_KEY` |
-| `anthropic` | Anthropic `/messages` | `claude-sonnet-4-5` | `ANTHROPIC_API_KEY` |
-
-通过设置 `base_url` + `provider = "openai"`，也可以接入 DeepSeek、OpenRouter、Ollama 等任何 OpenAI 兼容服务（自定义第三方提供商的 key 可放在 `AICOMMIT_API_KEY` 环境变量中）。
-
-### 查看配置
+复制仓库中的 [`env.example`](./env.example) 到 `~/.config/aicommit/.env` 后修改：
 
 ```bash
-aicommit config show   # 打印生效的配置（API Key 自动打码）
-aicommit config path   # 打印配置目录和文件路径
+mkdir -p ~/.config/aicommit
+cp env.example ~/.config/aicommit/.env
+chmod 600 ~/.config/aicommit/.env
+```
+
+内容示例（以 OpenRouter 为例）：
+
+```dotenv
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=google/gemini-2.5-flash
+OPENAI_API_KEY=sk-or-your-key
+```
+
+> `OPENAI_BASE_URL` 填到 `/v1`（或服务商给的基础前缀）即可，程序会自动拼接 `/chat/completions`。
+
+### 项目 `.env` 与环境变量
+
+也支持直接在 shell 里 `export` 这三个变量，或在当前项目目录放一个 `.env` 文件。
+
+**优先级（高 → 低）：**
+命令行参数（`--base-url` / `--model` / `--api-key`） > 当前 shell 环境变量 > 项目目录 `.env` > `~/.config/aicommit/.env` > 默认值（`https://api.openai.com/v1` / `gpt-4o-mini`）。
+
+查看生效配置：
+
+```bash
+aicommit config show   # API Key 打码显示
+aicommit config path   # 打印全局 .env 路径
 ```
 
 ## 使用方法
@@ -97,8 +78,8 @@ aicommit
 常用参数：
 
 ```bash
-aicommit --dry-run              # 只打印候选信息，不执行 git commit
-aicommit -y                     # 跳过确认，直接用第 1 条候选提交
-aicommit --model gemini-2.5-pro # 临时指定模型
-aicommit --version              # 查看版本
+aicommit --dry-run               # 只打印候选信息，不执行 git commit
+aicommit -y                      # 跳过确认，直接用第 1 条候选提交
+aicommit --model deepseek-chat   # 临时指定模型
+aicommit --version               # 查看版本
 ```

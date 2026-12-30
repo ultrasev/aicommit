@@ -15,7 +15,7 @@ import (
 	"github.com/ultrasev/aicommit/internal/ui"
 )
 
-var version = "0.3.0"
+var version = "0.4.0"
 
 // Execute runs the root CLI command.
 func Execute() error {
@@ -24,27 +24,27 @@ func Execute() error {
 
 func newRootCmd() *cobra.Command {
 	var (
-		provider string
-		model    string
-		baseURL  string
-		autoYes  bool
-		dryRun   bool
+		baseURL string
+		model   string
+		apiKey  string
+		autoYes bool
+		dryRun  bool
 	)
 
 	root := &cobra.Command{
 		Use:           "aicommit",
-		Short:         "Generate commit messages from staged git changes using AI",
+		Short:         "Generate commit messages from staged git changes using an OpenAI-compatible API",
 		Version:       version,
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runCommit(cmd, provider, model, baseURL, autoYes, dryRun)
+			return runCommit(cmd, config.Overrides{BaseURL: baseURL, Model: model, APIKey: apiKey}, autoYes, dryRun)
 		},
 	}
-	root.Flags().StringVar(&provider, "provider", "", "provider protocol (gemini, openai, anthropic)")
+	root.Flags().StringVar(&baseURL, "base-url", "", "OpenAI-compatible base URL (e.g. https://api.openai.com/v1)")
 	root.Flags().StringVar(&model, "model", "", "model name override")
-	root.Flags().StringVar(&baseURL, "base-url", "", "API base URL override")
+	root.Flags().StringVar(&apiKey, "api-key", "", "API key override")
 	root.Flags().BoolVarP(&autoYes, "yes", "y", false, "commit directly using the first candidate without prompting")
 	root.Flags().BoolVar(&dryRun, "dry-run", false, "print candidate messages without committing")
 
@@ -52,11 +52,11 @@ func newRootCmd() *cobra.Command {
 	return root
 }
 
-func runCommit(cmd *cobra.Command, provider, model, baseURL string, autoYes, dryRun bool) error {
+func runCommit(cmd *cobra.Command, overrides config.Overrides, autoYes, dryRun bool) error {
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	settings, err := config.Load(config.FileConfig{Provider: provider, Model: model, BaseURL: baseURL})
+	settings, err := config.Load(overrides)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func runCommit(cmd *cobra.Command, provider, model, baseURL string, autoYes, dry
 
 	raw, err := client.Generate(ctx, commitmsg.SystemPrompt, commitmsg.BuildPrompt(diff))
 	if err != nil {
-		return fmt.Errorf("%s: %w", settings.Provider, err)
+		return err
 	}
 	choices, err := commitmsg.ParseCandidates(raw)
 	if err != nil {

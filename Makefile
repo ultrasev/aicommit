@@ -1,5 +1,5 @@
 BINARY := aicommit
-PREFIX ?= /usr/local
+PREFIX ?= $(HOME)/.local
 
 .PHONY: build test vet install clean
 
