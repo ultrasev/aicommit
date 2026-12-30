@@ -46,8 +46,8 @@ func newConfigShowCmd() *cobra.Command {
 				return err
 			}
 			p, _ := config.EnvFilePath()
-			fmt.Fprintf(cmd.OutOrStdout(), "OPENAI_BASE_URL=%s\nOPENAI_MODEL=%s\nOPENAI_API_KEY=%s\nfile: %s\n",
-				s.BaseURL, s.Model, config.MaskKey(s.APIKey), p)
+			fmt.Fprintf(cmd.OutOrStdout(), "OPENAI_BASE_URL=%s\nOPENAI_MODEL=%s\nOPENAI_API_KEY=%s\nCOMMIT_LANGUAGE=%s\nfile: %s\n",
+				s.BaseURL, s.Model, config.MaskKey(s.APIKey), s.Language, p)
 			return nil
 		},
 	}
@@ -95,7 +95,12 @@ func newConfigInitCmd() *cobra.Command {
 				return errors.New("OPENAI_API_KEY cannot be empty")
 			}
 
-			p, err := config.WriteEnv(config.Settings{BaseURL: strings.TrimRight(baseURL, "/"), Model: model, APIKey: apiKey})
+			language, err := prompt(reader, out, fmt.Sprintf("COMMIT_LANGUAGE [%s]: ", existing.Language), existing.Language)
+			if err != nil {
+				return err
+			}
+
+			p, err := config.WriteEnv(config.Settings{BaseURL: strings.TrimRight(baseURL, "/"), Model: model, APIKey: apiKey, Language: language})
 			if err != nil {
 				return err
 			}

@@ -24,11 +24,12 @@ func Execute() error {
 
 func newRootCmd() *cobra.Command {
 	var (
-		baseURL string
-		model   string
-		apiKey  string
-		autoYes bool
-		dryRun  bool
+		baseURL  string
+		model    string
+		apiKey   string
+		language string
+		autoYes  bool
+		dryRun   bool
 	)
 
 	root := &cobra.Command{
@@ -39,12 +40,13 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runCommit(cmd, config.Overrides{BaseURL: baseURL, Model: model, APIKey: apiKey}, autoYes, dryRun)
+			return runCommit(cmd, config.Overrides{BaseURL: baseURL, Model: model, APIKey: apiKey, Language: language}, autoYes, dryRun)
 		},
 	}
 	root.Flags().StringVar(&baseURL, "base-url", "", "OpenAI-compatible base URL (e.g. https://api.openai.com/v1)")
 	root.Flags().StringVar(&model, "model", "", "model name override")
 	root.Flags().StringVar(&apiKey, "api-key", "", "API key override")
+	root.Flags().StringVar(&language, "language", "", "commit message language (default en; e.g. en, zh/cn, ja)")
 	root.Flags().BoolVarP(&autoYes, "yes", "y", false, "commit directly using the first candidate without prompting")
 	root.Flags().BoolVar(&dryRun, "dry-run", false, "print candidate messages without committing")
 
@@ -75,7 +77,7 @@ func runCommit(cmd *cobra.Command, overrides config.Overrides, autoYes, dryRun b
 		return err
 	}
 
-	raw, err := client.Generate(ctx, commitmsg.SystemPrompt, commitmsg.BuildPrompt(diff))
+	raw, err := client.Generate(ctx, commitmsg.SystemPrompt(settings.Language), commitmsg.BuildPrompt(diff, settings.Language))
 	if err != nil {
 		return err
 	}

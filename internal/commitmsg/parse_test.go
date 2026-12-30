@@ -52,7 +52,7 @@ func TestParseCandidatesInvalid(t *testing.T) {
 }
 
 func TestBuildPromptTruncatesHugeDiff(t *testing.T) {
-	p := BuildPrompt(strings.Repeat("a", MaxDiffBytes+500))
+	p := BuildPrompt(strings.Repeat("a", MaxDiffBytes+500), "en")
 	if !strings.Contains(p, "truncated due to size") {
 		t.Fatal("expected truncation notice")
 	}

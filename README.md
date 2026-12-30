@@ -1,6 +1,6 @@
 # aicommit
 
-AI 驱动的 Git 提交信息生成器（Go + Cobra），**仅支持 OpenAI 兼容的 `/chat/completions` 接口**（OpenAI、DeepSeek、OpenRouter、SiliconFlow、Ollama 等均可接入）。
+AI 驱动的 Git 提交信息生成器（Go + Cobra）。
 
 读取当前仓库已暂存（staged）的变更，生成 5 条符合 Conventional Commits 规范的候选提交信息，支持交互选择、手动编辑或直接提交。
 
@@ -18,7 +18,7 @@ make install PREFIX=/usr/local
 
 ## 配置
 
-只需要三个配置项：`OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY`。
+基本配置为 `OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY`，另可选 `COMMIT_LANGUAGE` 指定提交信息语言（默认 `en` 英文，可设为 `zh`/`cn` 中文或其他语言）。
 
 配置统一存放在 **`~/.config/aicommit/.env`**（遵循 `XDG_CONFIG_HOME`），权限为 `0600`。
 
@@ -46,6 +46,7 @@ chmod 600 ~/.config/aicommit/.env
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
 OPENAI_MODEL=google/gemini-2.5-flash
 OPENAI_API_KEY=sk-or-your-key
+COMMIT_LANGUAGE=en
 ```
 
 > `OPENAI_BASE_URL` 填到 `/v1`（或服务商给的基础前缀）即可，程序会自动拼接 `/chat/completions`。
@@ -55,7 +56,7 @@ OPENAI_API_KEY=sk-or-your-key
 也支持直接在 shell 里 `export` 这三个变量，或在当前项目目录放一个 `.env` 文件。
 
 **优先级（高 → 低）：**
-命令行参数（`--base-url` / `--model` / `--api-key`） > 当前 shell 环境变量 > 项目目录 `.env` > `~/.config/aicommit/.env` > 默认值（`https://api.openai.com/v1` / `gpt-4o-mini`）。
+命令行参数（`--base-url` / `--model` / `--api-key` / `--language`） > 当前 shell 环境变量 > 项目目录 `.env` > `~/.config/aicommit/.env` > 默认值（`https://api.openai.com/v1` / `gpt-4o-mini`）。
 
 查看生效配置：
 
@@ -81,5 +82,10 @@ aicommit
 aicommit --dry-run               # 只打印候选信息，不执行 git commit
 aicommit -y                      # 跳过确认，直接用第 1 条候选提交
 aicommit --model deepseek-chat   # 临时指定模型
+aicommit --language zh           # 本次生成中文提交信息
 aicommit --version               # 查看版本
 ```
+
+## 备注
+
+- 接口协议仅支持 OpenAI 兼容的 `/chat/completions` 接口（OpenAI、DeepSeek、OpenRouter、SiliconFlow、Ollama 等均可接入）。

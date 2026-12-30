@@ -12,22 +12,25 @@ import (
 
 // Defaults for an OpenAI-compatible endpoint.
 const (
-	DefaultBaseURL = "https://api.openai.com/v1"
-	DefaultModel   = "gpt-4o-mini"
+	DefaultBaseURL  = "https://api.openai.com/v1"
+	DefaultModel    = "gpt-4o-mini"
+	DefaultLanguage = "en"
 )
 
 // Overrides holds optional CLI flag values.
 type Overrides struct {
-	BaseURL string
-	Model   string
-	APIKey  string
+	BaseURL  string
+	Model    string
+	APIKey   string
+	Language string
 }
 
 // Settings is the resolved runtime configuration.
 type Settings struct {
-	BaseURL string
-	Model   string
-	APIKey  string
+	BaseURL  string
+	Model    string
+	APIKey   string
+	Language string
 }
 
 // EnvFilePath returns ~/.config/aicommit/.env (honoring XDG_CONFIG_HOME).
@@ -54,9 +57,10 @@ func Load(overrides Overrides) (Settings, error) {
 	_ = loadDotEnv(".env")
 
 	s := Settings{
-		BaseURL: strings.TrimRight(firstNonEmpty(os.Getenv("OPENAI_BASE_URL"), DefaultBaseURL), "/"),
-		Model:   firstNonEmpty(os.Getenv("OPENAI_MODEL"), DefaultModel),
-		APIKey:  os.Getenv("OPENAI_API_KEY"),
+		BaseURL:  strings.TrimRight(firstNonEmpty(os.Getenv("OPENAI_BASE_URL"), DefaultBaseURL), "/"),
+		Model:    firstNonEmpty(os.Getenv("OPENAI_MODEL"), DefaultModel),
+		APIKey:   os.Getenv("OPENAI_API_KEY"),
+		Language: firstNonEmpty(os.Getenv("COMMIT_LANGUAGE"), DefaultLanguage),
 	}
 	if overrides.BaseURL != "" {
 		s.BaseURL = strings.TrimRight(strings.TrimSpace(overrides.BaseURL), "/")
@@ -66,6 +70,9 @@ func Load(overrides Overrides) (Settings, error) {
 	}
 	if overrides.APIKey != "" {
 		s.APIKey = strings.TrimSpace(overrides.APIKey)
+	}
+	if overrides.Language != "" {
+		s.Language = strings.TrimSpace(overrides.Language)
 	}
 	return s, nil
 }
@@ -79,8 +86,12 @@ func WriteEnv(s Settings) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return "", err
 	}
-	content := fmt.Sprintf("OPENAI_BASE_URL=%s\nOPENAI_MODEL=%s\nOPENAI_API_KEY=%s\n",
-		s.BaseURL, s.Model, s.APIKey)
+	language := s.Language
+	if language == "" {
+		language = DefaultLanguage
+	}
+	content := fmt.Sprintf("OPENAI_BASE_URL=%s\nOPENAI_MODEL=%s\nOPENAI_API_KEY=%s\nCOMMIT_LANGUAGE=%s\n",
+		s.BaseURL, s.Model, s.APIKey, language)
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		return "", err
 	}

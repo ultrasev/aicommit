@@ -9,19 +9,41 @@ import (
 	"strings"
 )
 
-// SystemPrompt guides the model toward concise Conventional Commits messages.
-const SystemPrompt = `You are an expert software engineer writing Git commit messages.
-Return only the requested JSON object. Each commit message must follow Conventional Commits:
-<type>(<optional scope>): <concise imperative summary in English>
-Allowed types: feat, fix, docs, style, refactor, test, chore, perf, build, ci.`
-
 // MaxDiffBytes caps the diff sent to the LLM to avoid oversized requests.
 const MaxDiffBytes = 120_000
 
 var fencedBlockRe = regexp.MustCompile("(?s)```(?:json)?\\s*(.*?)\\s*```")
 
+// LanguageName maps common shorthand codes to descriptive language names.
+func LanguageName(code string) string {
+	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "", "en", "english":
+		return "English"
+	case "zh", "cn", "zh-cn", "zh-hans", "chinese":
+		return "Simplified Chinese (简体中文)"
+	case "zh-tw", "zh-hant", "tw":
+		return "Traditional Chinese (繁體中文)"
+	case "ja", "jp":
+		return "Japanese (日本語)"
+	case "ko", "kr":
+		return "Korean (한국어)"
+	default:
+		return code
+	}
+}
+
+// SystemPrompt builds the system prompt for the given commit language.
+func SystemPrompt(language string) string {
+	return fmt.Sprintf(`You are an expert software engineer writing Git commit messages.
+Return only the requested JSON object. Each commit message must follow Conventional Commits:
+<type>(<optional scope>): <concise summary>
+Rules:
+- Keep type and scope in English lowercase (allowed types: feat, fix, docs, style, refactor, test, chore, perf, build, ci).
+- Write the summary (and any body) in %s.`, LanguageName(language))
+}
+
 // BuildPrompt formats a staged diff into a prompt requesting candidate messages.
-func BuildPrompt(diff string) string {
+func BuildPrompt(diff, language string) string {
 	truncated := false
 	if len(diff) > MaxDiffBytes {
 		diff = diff[:MaxDiffBytes]
@@ -31,12 +53,12 @@ func BuildPrompt(diff string) string {
 	if truncated {
 		suffix = "\n\n(Note: diff was truncated due to size.)"
 	}
-	return fmt.Sprintf(`Based on the following git diff, propose 5 distinct commit messages.
+	return fmt.Sprintf(`Based on the following git diff, propose 5 distinct commit messages in %s (keep the Conventional Commits type/scope prefix in English).
 Return strictly a JSON object in the form:
 {"c1":"type(scope): message","c2":"type(scope): message","c3":"type(scope): message","c4":"type(scope): message","c5":"type(scope): message"}
 
 git diff:
-%s%s`, diff, suffix)
+%s%s`, LanguageName(language), diff, suffix)
 }
 
 // ParseCandidates extracts commit messages from plain JSON, markdown-fenced JSON,
