@@ -1,36 +1,92 @@
-<h2 align="center" style="font-size: 22px">Git 提交信息自动生成器</h2>
+# aicommit
 
-<img src="https://github.com/ultrasev/aicommit/assets/51262739/549d63da-c66b-400c-8a2b-4c26953d524a" width="789px" />
+AI 驱动的 Git 提交信息生成器（Go + Cobra）。
 
-根据 git 仓库中检测到的更改，使用 GPT 自动生成合适的提交信息。
-
-## 功能
-
-根据 `git diff` 自动生成 5 条候选提交信息，用户从建议的提交信息列表中进行选择，选择后将提交信息添加到 git commit 中。 Demo:
+读取当前仓库已暂存（staged）的变更，生成 5 条符合 Conventional Commits 规范的候选提交信息，支持交互选择、手动编辑或直接提交。
 
 <img src="https://github.com/ultrasev/aicommit/assets/51262739/601afec0-b0cb-4ab7-b36a-cb274247169c" width="789px">
+
+## 安装
+
+```bash
+# 安装到 ~/.local/bin（无需 sudo，确保它在 PATH 中）
+make install
+
+# 或指定安装目录
+make install PREFIX=/usr/local
+```
+
+## 配置
+
+基本配置为 `OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY`，另可选 `COMMIT_LANGUAGE` 指定提交信息语言（默认 `en` 英文，可设为 `zh`/`cn` 中文或其他语言）。
+
+配置统一存放在 **`~/.config/aicommit/.env`**（遵循 `XDG_CONFIG_HOME`），权限为 `0600`。
+
+### 交互式初始化（推荐）
+
+```bash
+aicommit config init
+```
+
+按提示输入 Base URL、模型和 API Key 即可。
+
+### 手动创建 `.env`
+
+复制仓库中的 [`env.example`](./env.example) 到 `~/.config/aicommit/.env` 后修改：
+
+```bash
+mkdir -p ~/.config/aicommit
+cp env.example ~/.config/aicommit/.env
+chmod 600 ~/.config/aicommit/.env
+```
+
+内容示例（以 OpenRouter 为例）：
+
+```dotenv
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=google/gemini-2.5-flash
+OPENAI_API_KEY=sk-or-your-key
+COMMIT_LANGUAGE=en
+```
+
+> `OPENAI_BASE_URL` 填到 `/v1`（或服务商给的基础前缀）即可，程序会自动拼接 `/chat/completions`。
+
+### 项目 `.env` 与环境变量
+
+也支持直接在 shell 里 `export` 这三个变量，或在当前项目目录放一个 `.env` 文件。
+
+**优先级（高 → 低）：**
+命令行参数（`--base-url` / `--model` / `--api-key` / `--language`） > 当前 shell 环境变量 > 项目目录 `.env` > `~/.config/aicommit/.env` > 默认值（`https://api.openai.com/v1` / `gpt-4o-mini`）。
+
+查看生效配置：
+
+```bash
+aicommit config show   # API Key 打码显示
+aicommit config path   # 打印全局 .env 路径
+```
 
 ## 使用方法
 
 ```bash
-pip3 install git+https://github.com/ultrasev/aicommit
+git add .
+aicommit
 ```
 
-在 git 仓库中
+- 输入 `1`–`5` 回车：使用对应候选信息执行 `git commit`
+- 输入 `e`：手动输入自定义提交信息
+- 输入 `0` 或 `q`：取消提交
 
-1. `git add xxx` 添加更改
-2. 执行 `aicommit` 命令生成 5 条候选提交信息
-3. 根据 id 选择一条最合适的提交信息，确定后自动执行 `git commit -m "your message"`。
-
-使用前需要配置 OpenAI API 密钥，将密钥放到 `~/.openai_api_key` 文件中。示例
+常用参数：
 
 ```bash
-echo 'OPENAI_API_KEY=your-api-key' > ~/.openai_api_key
+aicommit --dry-run               # 只打印候选信息，不执行 git commit
+aicommit -y                      # 跳过确认，直接用第 1 条候选提交
+aicommit --model deepseek-chat   # 临时指定模型
+aicommit --language zh           # 本次生成中文提交信息
+aicommit --language zh           # 本次生成中文提交信息
+aicommit --version               # 查看版本
 ```
 
-代码使用了 [pydantic_ai](https://ai.pydantic.dev/) 框架，支持模型可参考 [pydantic_ai.models.KnownModelName](https://ai.pydantic.dev/api/models/base/#pydantic_ai.models.KnownModelName)。
+## 备注
 
-## 文档
-- Git commit 规范 [https://github.com/o-w-o/way/blob/master/appendixs/wiki/git-commit.md](https://github.com/o-w-o/way/blob/master/appendixs/wiki/git-commit.md)
-- OpenAI API 文档 [https://beta.openai.com/docs/api-reference](https://beta.openai.com/docs/api-reference)
-- 基于 cloudflare worker 的 LLM API 反向代理项目 [https://github.com/ultrasev/llmproxy](https://github.com/ultrasev/llmproxy)
+- 接口协议仅支持 OpenAI 兼容的 `/chat/completions` 接口（OpenAI、DeepSeek、OpenRouter、SiliconFlow、Ollama 等均可接入）。
