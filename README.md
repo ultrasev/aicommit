@@ -51,11 +51,11 @@ cp env.example ~/.config/aicommit/.env
 chmod 600 ~/.config/aicommit/.env
 ```
 
-内容示例（以 OpenRouter 为例）：
+内容示例（以 OpenRouter 的 DeepSeek V4.1 Flash 为例）：
 
 ```dotenv
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
-OPENAI_MODEL=google/gemini-2.5-flash
+OPENAI_MODEL=deepseek/deepseek-v4.1-flash-1214
 OPENAI_API_KEY=sk-or-your-key
 COMMIT_LANGUAGE=en
 ```
