@@ -8,8 +8,19 @@ AI 驱动的 Git 提交信息生成器（Go + Cobra）。
 
 ## 安装
 
+方式一：通过 `go install`（Go 会把二进制安装到 `$GOPATH/bin` 或 `~/go/bin`）：
+
 ```bash
-# 安装到 ~/.local/bin（无需 sudo，确保它在 PATH 中）
+go install github.com/ultrasev/aicommit@latest
+```
+
+方式二：克隆仓库后用 Makefile 安装：
+
+```bash
+git clone https://github.com/ultrasev/aicommit.git
+cd aicommit
+
+# 默认安装到 ~/.local/bin（无需 sudo，确保它在 PATH 中）
 make install
 
 # 或指定安装目录
