@@ -24,7 +24,7 @@ type Client struct {
 // New validates settings and returns an OpenAI-compatible client.
 func New(s config.Settings) (*Client, error) {
 	if s.APIKey == "" {
-		return nil, errors.New("OPENAI_API_KEY is not set; run `aicommit config init` or set it in your environment")
+		return nil, errors.New("OPENAI_API_KEY is not set; run `cm config init` or set it in your environment")
 	}
 	return &Client{
 		settings: s,

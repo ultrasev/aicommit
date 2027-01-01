@@ -1,10 +1,10 @@
-BINARY := aicommit
+BINARY := cm
 PREFIX ?= $(HOME)/.local
 
 .PHONY: build test vet install clean
 
 build:
-	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./
+	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/cm
 
 test:
 	go test ./...

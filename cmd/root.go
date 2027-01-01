@@ -33,7 +33,7 @@ func newRootCmd() *cobra.Command {
 	)
 
 	root := &cobra.Command{
-		Use:           "aicommit",
+		Use:           "cm",
 		Short:         "Generate commit messages from staged git changes using an OpenAI-compatible API",
 		Version:       version,
 		Args:          cobra.NoArgs,

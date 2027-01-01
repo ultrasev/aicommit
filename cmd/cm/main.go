@@ -9,7 +9,7 @@ import (
 
 func main() {
 	if err := cmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, "aicommit:", err)
+		fmt.Fprintln(os.Stderr, "cm:", err)
 		os.Exit(1)
 	}
 }

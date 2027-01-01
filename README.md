@@ -8,10 +8,12 @@ AI 驱动的 Git 提交信息生成器（Go + Cobra）。
 
 ## 安装
 
+安装后命令名为 **`cm`**。
+
 方式一：通过 `go install`（Go 会把二进制安装到 `$GOPATH/bin` 或 `~/go/bin`）：
 
 ```bash
-go install github.com/ultrasev/aicommit@latest
+go install github.com/ultrasev/aicommit/cmd/cm@latest
 ```
 
 方式二：克隆仓库后用 Makefile 安装：
@@ -36,7 +38,7 @@ make install PREFIX=/usr/local
 ### 交互式初始化（推荐）
 
 ```bash
-aicommit config init
+cm config init
 ```
 
 按提示输入 Base URL、模型和 API Key 即可。
@@ -72,15 +74,15 @@ COMMIT_LANGUAGE=en
 查看生效配置：
 
 ```bash
-aicommit config show   # API Key 打码显示
-aicommit config path   # 打印全局 .env 路径
+cm config show   # API Key 打码显示
+cm config path   # 打印全局 .env 路径
 ```
 
 ## 使用方法
 
 ```bash
 git add .
-aicommit
+cm
 ```
 
 - 输入 `1`–`5` 回车：使用对应候选信息执行 `git commit`
@@ -90,12 +92,11 @@ aicommit
 常用参数：
 
 ```bash
-aicommit --dry-run               # 只打印候选信息，不执行 git commit
+cm --dry-run               # 只打印候选信息，不执行 git commit
 aicommit -y                      # 跳过确认，直接用第 1 条候选提交
-aicommit --model deepseek-chat   # 临时指定模型
-aicommit --language zh           # 本次生成中文提交信息
-aicommit --language zh           # 本次生成中文提交信息
-aicommit --version               # 查看版本
+cm --model deepseek-chat   # 临时指定模型
+cm --language zh           # 本次生成中文提交信息
+cm --version               # 查看版本
 ```
 
 ## 备注
